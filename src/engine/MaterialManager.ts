@@ -132,14 +132,31 @@ export class MaterialManager {
     }
 
     const loader = new THREE.TextureLoader();
-    const tex = loader.load(data.textureDataUrl, () => {
-      mat.needsUpdate = true;
-    });
+    const matId = data.id;
+    const tex = loader.load(
+      data.textureDataUrl,
+      () => {
+        if (this.instances.get(matId) === mat && this.textures.get(matId) === tex) {
+          mat.needsUpdate = true;
+        }
+      },
+      undefined,
+      () => {
+        if (this.textures.get(matId) === tex) {
+          tex.dispose();
+          this.textures.delete(matId);
+          if (this.instances.get(matId) === mat && mat.map === tex) {
+            mat.map = null;
+            mat.needsUpdate = true;
+          }
+        }
+      }
+    );
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.userData.sourceUrl = data.textureDataUrl;
-    this.textures.set(data.id, tex);
+    this.textures.set(matId, tex);
     mat.map = tex;
     mat.needsUpdate = true;
   }

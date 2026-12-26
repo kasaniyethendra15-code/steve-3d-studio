@@ -328,7 +328,24 @@ export class EditModeManager {
       this.pointerNdc.x = (localX / rect.width) * 2 - 1;
       this.pointerNdc.y = -(localY / rect.height) * 2 + 1;
       this.raycaster.setFromCamera(this.pointerNdc, camera);
-      const hits = this.raycaster.intersectObject(this.activeMesh, false);
+
+      const modifiers = this.activeMesh.userData.modifiers as Array<{ enabled: boolean }> | undefined;
+      const hasActiveMods = Boolean(modifiers && modifiers.some((m) => m.enabled));
+      let hits: THREE.Intersection[];
+
+      if (hasActiveMods) {
+        const baseGeo = this.editable.toBufferGeometry();
+        const pickMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+        const pickMesh = new THREE.Mesh(baseGeo, pickMat);
+        pickMesh.matrixAutoUpdate = false;
+        pickMesh.matrixWorld.copy(this.activeMesh.matrixWorld);
+        hits = this.raycaster.intersectObject(pickMesh, false);
+        baseGeo.dispose();
+        pickMat.dispose();
+      } else {
+        hits = this.raycaster.intersectObject(this.activeMesh, false);
+      }
+
       if (hits.length > 0 && typeof hits[0].faceIndex === 'number') {
         const logicalFace = this.editable.triToFace[hits[0].faceIndex];
         if (logicalFace !== undefined) {

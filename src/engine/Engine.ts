@@ -453,6 +453,9 @@ export class StudioEngine {
     if (this.tapCandidate && this.tapCandidate.pointerId === event.pointerId) {
       this.tapCandidate = null;
     }
+    if (this.gizmoDragging && this.activePointers.size === 0) {
+      this.gizmo.controls.pointerUp(null);
+    }
   }
 
   private selectObjectByMesh(mesh: THREE.Mesh | null): void {
@@ -1112,6 +1115,7 @@ export class StudioEngine {
     const prevBg = this.sceneManager.scene.background;
     const prevFog = this.sceneManager.scene.fog;
     const prevHelpersVis = this.sceneManager.helpersGroup.visible;
+    const prevLightHelpersVis = this.sceneManager.lightManager.areHelpersVisible();
     const prevGizmoVis = this.gizmo.controls.getHelper().visible;
     const prevClearAlpha = gl.getClearAlpha();
     const prevQuality = this.renderer.getQuality();
@@ -1170,7 +1174,7 @@ export class StudioEngine {
     gl.shadowMap.enabled = prevShadowEnabled;
     this.sceneManager.lightManager.setQuality(prevQuality);
     this.sceneManager.helpersGroup.visible = prevHelpersVis;
-    this.sceneManager.lightManager.setHelpersVisible(true);
+    this.sceneManager.lightManager.setHelpersVisible(prevLightHelpersVis);
     this.gizmo.controls.getHelper().visible = prevGizmoVis;
     if (selBox) selBox.visible = prevSelVis;
     if (editOverlay) editOverlay.visible = prevEditVis;
@@ -1181,7 +1185,9 @@ export class StudioEngine {
     gl.render(this.sceneManager.scene, this.cameraManager.activeCamera);
 
     const elapsedMs = Math.max(1, Math.round(performance.now() - startTime));
-    const byteSizeEstimate = Math.round((dataUrl.length * 3) / 4);
+    const commaIdx = dataUrl.indexOf(',');
+    const base64Len = commaIdx >= 0 ? dataUrl.length - commaIdx - 1 : dataUrl.length;
+    const byteSizeEstimate = Math.round((base64Len * 3) / 4);
 
     return {
       dataUrl,
@@ -1392,8 +1398,8 @@ export class StudioEngine {
         this.selectionManager.updateHelper();
         if (!visible) {
           this.gizmo.attach(null);
-        } else {
-          this.gizmo.attach(this.objectManager.getById(id));
+        } else if (!mesh.userData.locked) {
+          this.gizmo.attach(mesh);
         }
       }
       this.callbacks.onObjectsChange(this.objectManager.serializeAll());

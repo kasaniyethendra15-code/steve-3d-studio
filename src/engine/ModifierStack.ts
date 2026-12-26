@@ -239,6 +239,10 @@ export function applyBevelModifier(source: EditableMesh, width: number): Editabl
   if (source.faces.length === 0 || source.vertices.length === 0) {
     return source.clone();
   }
+  // Safety guard for mid-range Android WebGL2 when stacking modifiers.
+  if (source.faces.length > 6000) {
+    return source.clone();
+  }
 
   const nextVerts: Vec3[] = [];
   const nextFaces: number[][] = [];

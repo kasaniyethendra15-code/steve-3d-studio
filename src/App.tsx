@@ -153,6 +153,7 @@ export function App() {
               doc.environment,
               doc.animation
             );
+            useStudioStore.getState().setSelectedLightId(null);
             useStudioStore.getState().setProjectMeta({
               id: doc.id,
               name: doc.name,
@@ -186,6 +187,7 @@ export function App() {
     }
     engineRef.current?.resetScene(withStarterCube);
     setActiveProjectId(null);
+    useStudioStore.getState().setSelectedLightId(null);
     useStudioStore.getState().setProjectMeta({
       id: null,
       name: 'Untitled Scene',
@@ -227,6 +229,7 @@ export function App() {
         doc.animation
       );
       setActiveProjectId(doc.id);
+      useStudioStore.getState().setSelectedLightId(null);
       useStudioStore.getState().setProjectMeta({
         id: doc.id,
         name: doc.name,

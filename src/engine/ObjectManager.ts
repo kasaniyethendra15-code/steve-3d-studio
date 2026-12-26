@@ -732,8 +732,10 @@ export class ObjectManager {
         maxIdNum = Math.max(maxIdNum, Number.parseInt(idMatch[1], 10));
       }
 
+      const suffixMatch = /\.(\d+)$/.exec(item.name);
+      const nextCount = suffixMatch ? Number.parseInt(suffixMatch[1], 10) + 1 : 1;
       const prevCount = this.nameCounters.get(item.type) ?? 0;
-      this.nameCounters.set(item.type, Math.max(prevCount, 1));
+      this.nameCounters.set(item.type, Math.max(prevCount, nextCount));
 
       this.addPrimitive(item.type, {
         id: item.id,

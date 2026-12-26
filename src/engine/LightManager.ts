@@ -389,6 +389,10 @@ export class LightManager {
     this.counter = Math.max(this.counter, maxNum + 1);
   }
 
+  public areHelpersVisible(): boolean {
+    return this.helpersVisible;
+  }
+
   public setHelpersVisible(visible: boolean): void {
     this.helpersVisible = visible;
     for (const entry of this.lights.values()) {
