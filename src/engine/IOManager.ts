@@ -47,55 +47,64 @@ function normalizeImportedScene(root: THREE.Object3D, fallbackBaseName: string):
   const entries: ImportedMeshEntry[] = [];
   let meshIndex = 0;
 
-  root.traverse((node) => {
-    if (!(node instanceof THREE.Mesh)) return;
-    if (!node.geometry) return;
+  try {
+    root.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      if (!node.geometry) return;
 
-    meshIndex += 1;
-    // Bake world transform (with normalization) directly into geometry vertices so
-    // imported hierarchies sit cleanly on the studio grid with zero drift.
-    const bakedGeo = node.geometry.clone();
-    bakedGeo.applyMatrix4(node.matrixWorld);
-    bakedGeo.translate(-center.x, -box.min.y, -center.z);
-    if (scaleFactor !== 1) {
-      bakedGeo.scale(scaleFactor, scaleFactor, scaleFactor);
-    }
-
-    const editable = EditableMesh.fromBufferGeometry(bakedGeo);
-    bakedGeo.dispose();
-
-    if (editable.faces.length === 0 || editable.vertices.length === 0) return;
-
-    // Limit extreme meshes on mid-range Android phones to avoid crashing WebGL2.
-    const safeName =
-      node.name && node.name.trim()
-        ? node.name.trim()
-        : meshIndex === 1
-          ? fallbackBaseName
-          : `${fallbackBaseName}_${meshIndex}`;
-
-    entries.push({
-      name: safeName,
-      meshData: editable.toData(),
-      position: { x: 0, y: 0, z: 0 },
-      rotationDeg: { x: 0, y: 0, z: 0 },
-      scale: { x: 1, y: 1, z: 1 },
-      material: extractMaterialProps(node.material),
-    });
-  });
-
-  // Dispose temporary imported geometries/materials
-  root.traverse((node) => {
-    if (node instanceof THREE.Mesh) {
-      node.geometry.dispose();
-      const mat = node.material;
-      if (Array.isArray(mat)) {
-        for (const m of mat) m.dispose();
-      } else {
-        mat.dispose();
+      meshIndex += 1;
+      // Bake world transform (with normalization) directly into geometry vertices so
+      // imported hierarchies sit cleanly on the studio grid with zero drift.
+      const bakedGeo = node.geometry.clone();
+      bakedGeo.applyMatrix4(node.matrixWorld);
+      bakedGeo.translate(-center.x, -box.min.y, -center.z);
+      if (scaleFactor !== 1) {
+        bakedGeo.scale(scaleFactor, scaleFactor, scaleFactor);
       }
-    }
-  });
+
+      const editable = EditableMesh.fromBufferGeometry(bakedGeo);
+      bakedGeo.dispose();
+
+      if (editable.faces.length === 0 || editable.vertices.length === 0) return;
+
+      // Limit extreme meshes on mid-range Android phones to avoid crashing WebGL2.
+      const MAX_IMPORT_FACES = 50000;
+      if (editable.faces.length > MAX_IMPORT_FACES) {
+        throw new Error(
+          `Imported mesh has too many faces (${editable.faces.length.toLocaleString()}). Limit is ${MAX_IMPORT_FACES.toLocaleString()}.`
+        );
+      }
+
+      const safeName =
+        node.name && node.name.trim()
+          ? node.name.trim()
+          : meshIndex === 1
+            ? fallbackBaseName
+            : `${fallbackBaseName}_${meshIndex}`;
+
+      entries.push({
+        name: safeName,
+        meshData: editable.toData(),
+        position: { x: 0, y: 0, z: 0 },
+        rotationDeg: { x: 0, y: 0, z: 0 },
+        scale: { x: 1, y: 1, z: 1 },
+        material: extractMaterialProps(node.material),
+      });
+    });
+  } finally {
+    // Dispose temporary imported geometries/materials
+    root.traverse((node) => {
+      if (node instanceof THREE.Mesh) {
+        node.geometry.dispose();
+        const mat = node.material;
+        if (Array.isArray(mat)) {
+          for (const m of mat) m.dispose();
+        } else {
+          mat.dispose();
+        }
+      }
+    });
+  }
 
   return entries;
 }

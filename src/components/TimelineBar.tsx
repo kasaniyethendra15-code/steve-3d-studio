@@ -90,7 +90,9 @@ export function TimelineBar({
 
   const handleTrackPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (scrubbingRef.current) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
       scrubbingRef.current = false;
     }
   };

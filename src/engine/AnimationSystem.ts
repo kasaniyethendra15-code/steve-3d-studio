@@ -303,7 +303,7 @@ export class AnimationSystem {
     const nextRounded = Math.round(this.fractionalFrame);
     this.data.currentFrame = nextRounded;
     return {
-      frameChanged: nextRounded !== prevRounded || this.playing,
+      frameChanged: nextRounded !== prevRounded || this.playing || stoppedAtEnd,
       stoppedAtEnd,
     };
   }

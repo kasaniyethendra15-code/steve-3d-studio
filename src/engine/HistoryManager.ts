@@ -1,4 +1,5 @@
 import type { HistoryState, SceneSnapshot } from '../types/studio';
+import { cloneAnimationData } from './AnimationSystem';
 
 interface HistoryEntry {
   label: string;
@@ -14,13 +15,44 @@ function cloneSnapshot(snapshot: SceneSnapshot): SceneSnapshot {
       position: { ...obj.position },
       rotation: { ...obj.rotation },
       scale: { ...obj.scale },
+      modifiers: obj.modifiers
+        ? obj.modifiers.map((m) => ({ ...m, params: { ...m.params } }) as typeof m)
+        : undefined,
+      meshData: obj.meshData
+        ? {
+            vertices: obj.meshData.vertices.map((v) => ({ ...v })),
+            faces: obj.meshData.faces.map((f) => f.slice()),
+          }
+        : undefined,
     })),
+    materials: snapshot.materials
+      ? snapshot.materials.map((m) => ({ ...m }))
+      : undefined,
+    lights: snapshot.lights
+      ? snapshot.lights.map((l) => ({
+          ...l,
+          position: { ...l.position },
+          rotation: { ...l.rotation },
+        }))
+      : undefined,
+    environment: snapshot.environment ? { ...snapshot.environment } : undefined,
+    animation: snapshot.animation ? cloneAnimationData(snapshot.animation) : undefined,
   };
 }
 
 function snapshotsEqual(a: SceneSnapshot, b: SceneSnapshot): boolean {
   if (a.objects.length !== b.objects.length) return false;
-  return JSON.stringify(a.objects) === JSON.stringify(b.objects);
+  return (
+    JSON.stringify(a.objects) === JSON.stringify(b.objects) &&
+    JSON.stringify(a.materials) === JSON.stringify(b.materials) &&
+    JSON.stringify(a.lights) === JSON.stringify(b.lights) &&
+    JSON.stringify(a.environment) === JSON.stringify(b.environment) &&
+    JSON.stringify(a.animation?.tracks) === JSON.stringify(b.animation?.tracks) &&
+    a.animation?.fps === b.animation?.fps &&
+    a.animation?.startFrame === b.animation?.startFrame &&
+    a.animation?.endFrame === b.animation?.endFrame &&
+    a.animation?.loop === b.animation?.loop
+  );
 }
 
 export class HistoryManager {

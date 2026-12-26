@@ -54,7 +54,9 @@ export function NumberField({
 
   const handleScrubUp = (e: React.PointerEvent<HTMLSpanElement>) => {
     if (scrubRef.current) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
       scrubRef.current = null;
       onBatchEnd?.();
     }
