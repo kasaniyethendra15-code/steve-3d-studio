@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">STEVE 3D STUDIO</string>
+    <string name="title_activity_main">STEVE 3D STUDIO</string>
+    <string name="package_name">com.steve3dstudio.app</string>
+    <string name="custom_url_scheme">com.steve3dstudio.app</string>
+</resources>
